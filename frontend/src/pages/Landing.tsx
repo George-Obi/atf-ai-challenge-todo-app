@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import DemoList from '../components/DemoList'
 import { Accent, ButtonLink, Logo } from '../components/ui'
 
@@ -11,18 +12,29 @@ const facts = [
 ]
 
 export default function Landing() {
+  const { status } = useAuth()
+  const authed = status === 'authed'
+
   return (
     <div className="bg-background text-foreground">
       <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <nav aria-label="Main" className={`${container} flex h-[76px] items-center justify-between gap-6`}>
           <Logo />
           <div className="flex items-center gap-6">
-            <Link to="/login" className="text-[13px] font-medium text-muted-foreground hover:text-primary">
-              Log in
-            </Link>
-            <ButtonLink to="/signup" className="h-10 px-5 text-[13px]">
-              Get started
-            </ButtonLink>
+            {authed ? (
+              <ButtonLink to="/lists" className="h-10 px-5 text-[13px]">
+                My lists
+              </ButtonLink>
+            ) : (
+              <>
+                <Link to="/login" className="text-[13px] font-medium text-muted-foreground hover:text-primary">
+                  Log in
+                </Link>
+                <ButtonLink to="/signup" className="h-10 px-5 text-[13px]">
+                  Get started
+                </ButtonLink>
+              </>
+            )}
           </div>
         </nav>
       </header>
