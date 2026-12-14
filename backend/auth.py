@@ -1,6 +1,4 @@
-import jwt
-from jwt.exceptions import InvalidTokenError
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from dependencies import get_current_user
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from database import get_db
@@ -8,32 +6,7 @@ from models import User
 from schemas import UserCreate, UserResponse, UserLogin, Token
 from security import hash_password, SECRET_KEY, ALGORITHM, verify_password, create_access_token
 
-
-router= APIRouter(prefix='/auth', tags=['Authentication'])
-bearer_scheme= HTTPBearer(auto_error=False)
-
-def get_current_user(
-        credentials:HTTPAuthorizationCredentials=Depends(bearer_scheme),db: Session= Depends(get_db)):
-    credentials_exception= HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Could not validate credentials',headers={'WWW-Authenticate':'Bearer'})
-
-    if credentials is None:
-        raise credentials_exception
-    token= credentials.credentials
-    try:
-        payload= jwt.decode(token, SECRET_KEY,algorithms=[ALGORITHM])
-        subject= payload.get('sub')
-
-        if subject is None:
-            raise credentials_exception
-        user_id= int(subject)
-    except(InvalidTokenError, ValueError):
-        raise credentials_exception
-
-    user= db.query(User).filter(User.id==user_id).first()
-    if user is None:
-        raise credentials_exception
-    return user
-
+router = APIRouter(prefix='/auth', tags=['Authentication'])
 @router.post('/register', response_model= UserResponse,
              status_code=status.HTTP_201_CREATED)
 def register_user(user_data: UserCreate, db: Session= Depends(get_db)):
@@ -52,6 +25,7 @@ def register_user(user_data: UserCreate, db: Session= Depends(get_db)):
     db.refresh(new_user)
 
     return new_user
+
 
 @router.post('/login', response_model=Token)
 def login_user(user_data:UserLogin, db:Session= Depends(get_db)):
