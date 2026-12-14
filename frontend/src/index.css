@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Type: Geist / Newsreader / Geist Mono. Colors: ATF stone + red. */
+@theme {
+  --font-sans: "Geist", system-ui, -apple-system, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --color-background: #ffffff;
+  --color-foreground: #0c0a09;
+  --color-muted: #f5f5f4;
+  --color-muted-foreground: #79716b;
+  --color-border: #e7e5e4;
+  --color-primary: #f70035;
+  --color-primary-foreground: #fef2f2;
+  --color-card: #ffffff;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-primary;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
