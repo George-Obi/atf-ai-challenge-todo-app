@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import ListDetail from '../components/ListDetail'
 import TextForm from '../components/TextForm'
+import ThemeToggle from '../components/ThemeToggle'
 import { Accent, Logo } from '../components/ui'
 import { useLists } from '../lib/useLists'
+import { useTitle } from '../lib/useTitle'
 
 /** Phones show the index at /lists and one list at /lists/:id. Wider screens show both side by side. */
 export default function Lists() {
@@ -15,14 +17,16 @@ export default function Lists() {
   const { data, loadError } = store
 
   const active = listId ? data?.lists.find((l) => String(l.id) === listId) : data?.lists[0]
+  useTitle(listId && active ? active.name : 'Your lists')
 
   return (
     <div className="min-h-svh bg-muted">
       <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-4 px-4 md:px-8">
           <Logo />
-          <div className="flex min-w-0 items-center gap-5">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
             <span className="hidden truncate text-[13px] text-muted-foreground sm:inline">{user?.email}</span>
+            <ThemeToggle />
             <button
               type="button"
               onClick={logout}
@@ -47,7 +51,7 @@ export default function Lists() {
             <button
               type="button"
               onClick={store.retry}
-              className="mt-5 h-11 bg-primary px-6 text-sm font-bold text-white hover:bg-primary/85"
+              className="mt-5 h-11 bg-button px-6 text-sm font-bold text-white hover:bg-button-hover"
             >
               Try again
             </button>
@@ -108,7 +112,7 @@ export default function Lists() {
                 {listId ? (
                   <>
                     <p className="font-semibold">We couldn’t find that list.</p>
-                    <Link to="/lists" className="mt-2 inline-block font-semibold text-primary hover:underline">
+                    <Link to="/lists" className="mt-2 inline-block font-semibold text-accent hover:underline">
                       See your lists
                     </Link>
                   </>

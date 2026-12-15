@@ -64,7 +64,7 @@ export default function TextForm({
         <button
           type="submit"
           disabled={busy}
-          className="h-11 bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary/85 disabled:opacity-60"
+          className="h-11 bg-button px-5 text-sm font-bold text-white transition-colors hover:bg-button-hover disabled:opacity-60"
         >
           {submitLabel}
         </button>
@@ -79,7 +79,7 @@ export default function TextForm({
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-primary">
+        <p role="alert" className="mt-2 text-sm text-accent">
           {error}
         </p>
       )}

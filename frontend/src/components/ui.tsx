@@ -16,7 +16,7 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
         />
       </svg>
       <span
-        className={`text-xl font-semibold tracking-[-0.04em] ${inverted ? 'text-background' : 'text-foreground'}`}
+        className={`text-xl font-semibold tracking-[-0.04em] ${inverted ? 'text-white' : 'text-foreground'}`}
       >
         Tickd
       </span>
@@ -28,7 +28,7 @@ const base =
   'inline-flex items-center justify-center gap-2 whitespace-nowrap font-bold transition-colors select-none'
 
 const variants = {
-  primary: 'bg-primary text-white hover:bg-primary/85',
+  primary: 'bg-button text-white hover:bg-button-hover',
   light: 'bg-background text-foreground hover:bg-background/90',
   outlineLight: 'border border-background text-background hover:bg-background/10',
 }

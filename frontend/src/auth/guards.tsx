@@ -16,7 +16,7 @@ function SessionCheck() {
     return (
       <div role="alert" className="flex min-h-svh flex-col items-center justify-center gap-5 bg-muted px-4 text-center">
         <p>Can’t reach the server. You’re still logged in.</p>
-        <button type="button" onClick={restore} className="h-11 bg-primary px-6 text-sm font-bold text-white hover:bg-primary/85">
+        <button type="button" onClick={restore} className="h-11 bg-button px-6 text-sm font-bold text-white hover:bg-button-hover">
           Try again
         </button>
       </div>

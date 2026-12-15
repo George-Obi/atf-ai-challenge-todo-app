@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-type Props = { name: string; itemCount: number; onConfirm: () => Promise<unknown>; onClose: () => void }
+type Props = {
+  title: string
+  body: string
+  confirmLabel: string
+  onConfirm: () => Promise<unknown>
+  onClose: () => void
+}
 
-export default function DeleteListDialog({ name, itemCount, onConfirm, onClose }: Props) {
+export default function ConfirmDialog({ title, body, confirmLabel, onConfirm, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  // Layout effect, so closing hands focus back before the dialog leaves the page.
+  useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     return () => dialog?.close()
@@ -31,19 +38,18 @@ export default function DeleteListDialog({ name, itemCount, onConfirm, onClose }
         e.preventDefault()
         if (!busy) onClose()
       }}
-      aria-labelledby="delete-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-[420px] rounded-2xl border border-border bg-background p-6 text-foreground backdrop:bg-foreground/50 sm:p-8"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-body"
+      className="m-auto w-[calc(100%-2rem)] max-w-[420px] rounded-2xl border border-border bg-background p-6 text-foreground backdrop:bg-black/60 sm:p-8"
     >
-      <h2 id="delete-title" className="text-2xl font-semibold tracking-[-0.03em] wrap-anywhere">
-        Delete “{name}”?
+      <h2 id="confirm-title" className="text-2xl font-semibold tracking-[-0.03em] wrap-anywhere">
+        {title}
       </h2>
-      <p className="mt-3 text-muted-foreground">
-        {itemCount === 0
-          ? 'This can’t be undone.'
-          : `Its ${itemCount} ${itemCount === 1 ? 'item' : 'items'} will be deleted too. This can’t be undone.`}
+      <p id="confirm-body" className="mt-3 text-muted-foreground">
+        {body}
       </p>
       {error && (
-        <p role="alert" className="mt-3 text-sm text-primary">
+        <p role="alert" className="mt-3 text-sm text-accent">
           {error}
         </p>
       )}
@@ -60,9 +66,9 @@ export default function DeleteListDialog({ name, itemCount, onConfirm, onClose }
           type="button"
           onClick={confirm}
           disabled={busy}
-          className="h-11 bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary/85 disabled:opacity-60"
+          className="h-11 bg-button px-5 text-sm font-bold text-white transition-colors hover:bg-button-hover disabled:opacity-60"
         >
-          {busy ? 'Deleting…' : 'Delete list'}
+          {busy ? 'Deleting…' : confirmLabel}
         </button>
       </div>
     </dialog>

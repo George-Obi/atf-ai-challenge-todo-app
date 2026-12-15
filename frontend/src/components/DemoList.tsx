@@ -55,8 +55,8 @@ export default function DemoList() {
 
         <div className="p-5 sm:p-7">
           <div className="mb-5 flex items-baseline justify-between gap-4">
-            <h3 className="text-xl font-semibold tracking-[-0.03em] sm:text-2xl">This week</h3>
-            <span className="rounded-full border border-primary/30 px-3 py-1 text-xs font-semibold text-primary" aria-live="polite">
+            <h2 className="text-xl font-semibold tracking-[-0.03em] sm:text-2xl">This week</h2>
+            <span className="rounded-full border border-primary/30 px-3 py-1 text-xs font-semibold text-accent" aria-live="polite">
               {open} open
             </span>
           </div>
@@ -73,7 +73,7 @@ export default function DemoList() {
                 >
                   <span
                     className={`grid size-5 shrink-0 place-items-center rounded-md border transition-colors ${
-                      item.done ? 'border-primary bg-primary' : 'border-muted-foreground/50 group-hover:border-primary'
+                      item.done ? 'border-primary bg-primary' : 'border-muted-foreground group-hover:border-primary'
                     }`}
                   >
                     {item.done && (
