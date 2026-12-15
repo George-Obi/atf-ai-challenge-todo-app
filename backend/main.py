@@ -13,7 +13,7 @@ app.include_router(lists_router)
 app.include_router(items_router)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000","http://localhost:5173","http://samson-app.vercel.app"],
+    allow_origins=["http://localhost:3000","http://localhost:5173","https://atf-todo.vercel.app/"],
     
     allow_methods=["*"],
     allow_headers=["*"]
