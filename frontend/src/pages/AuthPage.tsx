@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import ThemeToggle from '../components/ThemeToggle'
 import { Accent, Logo } from '../components/ui'
 import { ApiError } from '../lib/api'
+import { useTitle } from '../lib/useTitle'
 
 type Mode = 'login' | 'signup'
 type FieldErrors = { email?: string; password?: string }
@@ -52,6 +54,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const t = copy[mode]
+  useTitle(t.button)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -73,7 +76,10 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     setFormError(null)
     const errors = validate(mode, email, password)
     setFieldErrors(errors)
-    if (Object.keys(errors).length) return
+    if (Object.keys(errors).length) {
+      document.getElementById(errors.email ? 'email' : 'password')?.focus()
+      return
+    }
 
     setBusy(true)
     try {
@@ -90,14 +96,15 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   }
 
   const inputClass = (hasError?: string) =>
-    `h-12 w-full border bg-background px-4 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground ${
+    `h-12 w-full border bg-background px-4 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground ${
       hasError ? 'border-primary' : 'border-border'
     }`
 
   return (
     <div className="flex min-h-svh flex-col bg-muted">
-      <header className="mx-auto flex h-[76px] w-full max-w-7xl items-center px-4 md:px-8">
+      <header className="mx-auto flex h-[76px] w-full max-w-7xl items-center justify-between px-4 md:px-8">
         <Logo />
+        <ThemeToggle />
       </header>
 
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:items-center sm:pt-0">
@@ -110,7 +117,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               {formError === 'duplicate' ? (
                 <>
                   An account with this email already exists.{' '}
-                  <Link to="/login" className="font-semibold text-primary hover:underline">
+                  <Link to="/login" className="font-semibold text-accent hover:underline">
                     Log in instead
                   </Link>
                 </>
@@ -138,7 +145,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
                 className={inputClass(fieldErrors.email)}
               />
               {fieldErrors.email && (
-                <p id="email-error" className="text-sm text-primary">
+                <p id="email-error" className="text-sm text-accent">
                   {fieldErrors.email}
                 </p>
               )}
@@ -151,8 +158,9 @@ export default function AuthPage({ mode }: { mode: Mode }) {
                 </label>
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword((s) => !s)}
-                  className="text-xs font-medium text-muted-foreground hover:text-primary"
+                  className="-my-2 px-1 py-2 text-xs font-medium text-muted-foreground hover:text-accent"
                 >
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
@@ -168,7 +176,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
                 className={inputClass(fieldErrors.password)}
               />
               {fieldErrors.password ? (
-                <p id="password-error" className="text-sm text-primary">
+                <p id="password-error" className="text-sm text-accent">
                   {fieldErrors.password}
                 </p>
               ) : (
@@ -183,7 +191,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
             <button
               type="submit"
               disabled={busy}
-              className="mt-2 inline-flex h-12 items-center justify-center gap-2 bg-primary font-bold text-white transition-colors hover:bg-primary/85 disabled:opacity-60"
+              className="mt-2 inline-flex h-12 items-center justify-center gap-2 bg-button font-bold text-white transition-colors hover:bg-button-hover disabled:opacity-60"
             >
               {busy && <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
               {busy ? t.busy : t.button}
@@ -198,7 +206,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 
           <p className="mt-8 border-t border-border pt-6 text-sm text-muted-foreground">
             {t.switchText}{' '}
-            <Link to={t.switchTo} className="font-semibold text-primary hover:underline">
+            <Link to={t.switchTo} className="font-semibold text-accent hover:underline">
               {t.switchLink}
             </Link>
           </p>

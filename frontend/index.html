@@ -11,6 +11,24 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Set the theme before the page paints: the saved choice, or the device setting.
+      ;(() => {
+        const saved = () => {
+          try {
+            return localStorage.getItem('tickd.theme')
+          } catch {
+            return null
+          }
+        }
+        const system = matchMedia('(prefers-color-scheme: dark)')
+        const apply = () => {
+          document.documentElement.dataset.theme = saved() || (system.matches ? 'dark' : 'light')
+        }
+        apply()
+        system.addEventListener('change', apply)
+      })()
+    </script>
     <title>Tickd — to-do lists that keep up</title>
   </head>
   <body>

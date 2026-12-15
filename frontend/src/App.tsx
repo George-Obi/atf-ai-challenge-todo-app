@@ -13,7 +13,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<GuestOnly><AuthPage key="login" mode="login" /></GuestOnly>} />
         <Route path="/signup" element={<GuestOnly><AuthPage key="signup" mode="signup" /></GuestOnly>} />
-        <Route path="/lists" element={<RequireAuth><Lists /></RequireAuth>} />
+        <Route path="/lists/:listId?" element={<RequireAuth><Lists /></RequireAuth>} />
         <Route path="*" element={<Placeholder title="Page not found" />} />
       </Routes>
     </AuthProvider>
