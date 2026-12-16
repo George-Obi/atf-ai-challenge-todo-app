@@ -14,7 +14,7 @@ app.include_router(items_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000","http://localhost:5173","https://atf-todo.vercel.app"],
-    
+    allow_credentials=False, 
     allow_methods=["*"],
     allow_headers=["*"]
 )
