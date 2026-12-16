@@ -67,8 +67,8 @@ https://atf-to-do.app.onrender.com/docs
 
 Test Account
 
-Email: ramzy@gmail.com
-Password: ramzy2050
+Email: tickd@atf.org
+Password: tickit123
 
 
 Known Limitations
