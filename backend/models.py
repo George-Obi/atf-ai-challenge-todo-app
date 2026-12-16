@@ -1,7 +1,7 @@
-from sqlalchemy import String, Text, Boolean, ForeignKey
+from sqlalchemy import String, Text, Boolean, ForeignKey, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
+from datetime import datetime
 
 class User(Base):
     __tablename__='users'
@@ -34,3 +34,4 @@ class TodoItem(Base):
     is_done: Mapped[bool]= mapped_column(Boolean, default= False, nullable=False)
     list_id: Mapped[int]= mapped_column(ForeignKey('todo_lists.id', ondelete= 'CASCADE'), nullable=False)
     todo_list: Mapped['TodoList']= relationship(back_populates='items')
+    due_date: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)

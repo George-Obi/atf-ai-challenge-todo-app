@@ -1,11 +1,13 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
+from zoneinfo import ZoneInfo
 from database import get_db
 from models import TodoItem, TodoList, User
 from schemas import TodoItemCreate, TodoItemUpdate, TodoItemResponse
 from dependencies import get_current_user
+from datetime import datetime, date, time, timedelta
+from zoneinfo import ZoneInfo
 
 router = APIRouter(tags=["Items"])
 
@@ -28,6 +30,7 @@ def create_item(
 
     new_item = TodoItem(
         text=item_data.text,
+        due_date= item_data.due_date,
         list_id=todo_list.id
     )
 
@@ -42,6 +45,35 @@ def create_item(
 @router.get("/lists/{list_id}/items", response_model=list[TodoItemResponse])
 def get_items(
     list_id: int,
+    due_date: date|None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    todo_list = db.query(TodoList).filter(
+        TodoList.id == list_id,
+        TodoList.user_id == current_user.id
+    ).first()
+    if todo_list is None:
+        raise HTTPException(status_code=404, detail="List not found")
+
+    query = db.query(TodoItem).filter(TodoItem.list_id == list_id)
+
+    if due_date is not None:
+        timezone = ZoneInfo("Africa/Lagos")
+        start = datetime.combine(due_date, time.min, tzinfo=timezone)
+        end = start + timedelta(days=1)
+        query = query.filter(
+            TodoItem.due_date >= start,
+            TodoItem.due_date < end,
+        )
+    return query.all()
+# Update an item
+@router.get(
+    "/lists/{list_id}/items/upcoming",
+    response_model=list[TodoItemResponse]
+)
+def get_upcoming_items(
+    list_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -51,12 +83,19 @@ def get_items(
     ).first()
 
     if todo_list is None:
-        raise HTTPException(status_code=404, detail="List not found")
+        raise HTTPException(
+            status_code=404,
+            detail="List not found"
+        )
 
-    return todo_list.items
+    now = datetime.now(ZoneInfo("Africa/Lagos"))
 
+    return db.query(TodoItem).filter(
+        TodoItem.list_id == todo_list.id,
+        TodoItem.due_date > now,
+        TodoItem.is_done == False
+    ).order_by(TodoItem.due_date.asc()).all()
 
-# Update an item
 @router.patch("/items/{item_id}", response_model=TodoItemResponse)
 def update_item(
     item_id: int,
@@ -77,6 +116,9 @@ def update_item(
 
     if item_data.is_done is not None:
         item.is_done = item_data.is_done
+
+    if 'due_date' in item_data.model_fields_set:
+        item.due_date = item_data.due_date
 
     db.commit()
     db.refresh(item)
