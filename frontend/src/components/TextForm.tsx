@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 
 type Props = {
   label: string
@@ -8,6 +8,7 @@ type Props = {
   placeholder?: string
   maxLength?: number
   autoFocus?: boolean
+  children?: ReactNode
   /** Shows a Cancel button, and Escape cancels too. */
   onCancel?: () => void
 }
@@ -21,6 +22,7 @@ export default function TextForm({
   placeholder,
   maxLength,
   autoFocus,
+  children,
   onCancel,
 }: Props) {
   const [value, setValue] = useState(initial)
@@ -44,7 +46,7 @@ export default function TextForm({
   }
 
   return (
-    <form onSubmit={submit} className="w-full min-w-0">
+    <form onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onCancel?.()} className="w-full min-w-0">
       <div className="flex flex-wrap gap-2">
         <input
           aria-label={label}
@@ -54,7 +56,6 @@ export default function TextForm({
             setValue(e.target.value)
             setError(null)
           }}
-          onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
           readOnly={busy}
           placeholder={placeholder}
           maxLength={maxLength}
@@ -78,6 +79,7 @@ export default function TextForm({
           </button>
         )}
       </div>
+      {children && <fieldset disabled={busy} className="mt-2 min-w-0">{children}</fieldset>}
       {error && (
         <p role="alert" className="mt-2 text-sm text-accent">
           {error}

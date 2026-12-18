@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import type { TodoItem, TodoList, useLists } from '../lib/useLists'
+import { deadlineLabel } from '../lib/dueDates'
+import { fetchScheduledItems, type TodoItem, type TodoList, type useLists } from '../lib/useLists'
 import ConfirmDialog from './ConfirmDialog'
+import ItemForm from './ItemForm'
 import TextForm from './TextForm'
 
 type Props = {
@@ -11,12 +13,15 @@ type Props = {
   onDeleted: () => void
 }
 
-type Filter = 'all' | 'open' | 'done'
+const filters = ['all', 'open', 'done', 'upcoming', 'overdue'] as const
+type Filter = typeof filters[number]
 
 const emptyText: Record<Filter, string> = {
   all: 'Nothing here yet. Add your first item above.',
   open: 'Nothing open. You’re all caught up.',
   done: 'Nothing done yet.',
+  upcoming: 'No upcoming items.',
+  overdue: 'No overdue items.',
 }
 
 const textButton = 'h-10 px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-accent'
@@ -26,11 +31,55 @@ export default function ListDetail({ list, items, store, onDeleted }: Props) {
   const [renamed, setRenamed] = useState(false)
   const [confirming, setConfirming] = useState<'list' | 'done' | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [date, setDate] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [queryResult, setQueryResult] = useState<{ key: string; ids: number[] } | { key: string; error: string }>()
+  const [queryAttempt, setQueryAttempt] = useState(0)
+  const [now, setNow] = useState(Date.now)
+
+  const upcoming = filter === 'upcoming' && !date
+  const queryKey = date || (upcoming ? 'upcoming' : '')
+  const currentResult = queryKey && queryResult?.key === queryKey ? queryResult : undefined
+
+  useEffect(() => {
+    if (!queryKey) return
+    let current = true
+    void fetchScheduledItems(list.id, upcoming ? { upcoming: true } : { date }).then(
+      (result) => {
+        if (current) setQueryResult({ key: queryKey, ids: result.map((item) => item.id) })
+      },
+      (err: Error) => {
+        if (current) setQueryResult({ key: queryKey, error: err.message })
+      },
+    )
+    return () => { current = false }
+  }, [date, items, list.id, queryAttempt, queryKey, upcoming])
+
+  useEffect(() => {
+    if (!items.some((item) => item.due_date && !item.is_done)) return
+    const timer = window.setInterval(() => setNow(Date.now()), 15000)
+    return () => window.clearInterval(timer)
+  }, [items])
 
   const open = items.filter((i) => !i.is_done)
   const done = items.filter((i) => i.is_done)
-  const shown = { all: [...open, ...done], open, done }[filter]
+  const overdue = (item: TodoItem) => !item.is_done && !!item.due_date && (item.is_overdue || Date.parse(item.due_date) < now)
+  const ordered = [...open, ...done]
+  let shown: TodoItem[]
+  if (currentResult && 'ids' in currentResult) {
+    if (upcoming) {
+      const openById = new Map(open.map((item) => [item.id, item]))
+      shown = currentResult.ids.flatMap((id) => {
+        const item = openById.get(id)
+        return item?.due_date && !overdue(item) ? [item] : []
+      })
+    } else {
+      const matching = new Set(currentResult.ids)
+      shown = ordered.filter((item) => matching.has(item.id))
+    }
+  } else {
+    shown = { all: ordered, open, done, upcoming: [], overdue: open.filter(overdue) }[filter]
+  }
 
   const heading = useRef<HTMLHeadingElement>(null)
   const location = useLocation()
@@ -104,12 +153,9 @@ export default function ListDetail({ list, items, store, onDeleted }: Props) {
       )}
 
       <div className="mt-6">
-        <TextForm
-          label="New item"
-          submitLabel="Add"
-          placeholder="Add an item"
-          onSubmit={async (text) => {
-            await store.addItem(list.id, text)
+        <ItemForm
+          onSubmit={async (text, dueDate) => {
+            await store.addItem(list.id, text, dueDate)
             if (filter === 'done') setFilter('all')
           }}
         />
@@ -121,46 +167,86 @@ export default function ListDetail({ list, items, store, onDeleted }: Props) {
         </p>
       )}
 
-      {items.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <div role="group" aria-label="Show items" className="flex gap-1">
-            {(['all', 'open', 'done'] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={filter === f}
-                onClick={() => setFilter(f)}
-                className={`h-10 rounded-full border px-4 text-[13px] font-semibold capitalize transition-colors ${
-                  filter === f
-                    ? 'border-foreground bg-foreground text-background'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-          {done.length > 0 && (
-            <button type="button" onClick={() => setConfirming('done')} className={`-mx-2 ${textButton}`}>
-              Clear completed
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div role="group" aria-label="Show items" className="flex flex-wrap gap-1">
+          {filters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={!date && filter === f}
+              onClick={() => {
+                if (!date && f === filter) return
+                setFilter(f)
+                setDate('')
+                setQueryResult(undefined)
+              }}
+              className={`h-10 rounded-full border px-3 text-[13px] font-semibold capitalize transition-colors sm:px-4 ${
+                !date && filter === f
+                  ? 'border-foreground bg-foreground text-background'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {f}
             </button>
-          )}
+          ))}
         </div>
-      )}
+        {done.length > 0 && (
+          <button type="button" onClick={() => setConfirming('done')} className={`-mx-2 ${textButton}`}>
+            Clear completed
+          </button>
+        )}
+      </div>
 
-      {shown.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">{emptyText[filter]}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+          Filter by due date (WAT)
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value)
+              setFilter('all')
+              setQueryResult(undefined)
+            }}
+            className="h-10 min-w-0 max-w-full border border-border bg-background px-3 text-foreground"
+          />
+        </label>
+        {date && <button type="button" onClick={() => {
+          setDate('')
+          setQueryResult(undefined)
+        }} className={textButton}>Clear date</button>}
+      </div>
+
+      {queryKey && !currentResult ? (
+        <p role="status" className="py-12 text-center text-muted-foreground">Loading items…</p>
+      ) : currentResult && 'error' in currentResult ? (
+        <div className="py-8 text-center">
+          <p role="alert" className="text-accent">{currentResult.error}</p>
+          <button
+            type="button"
+            className={textButton}
+            onClick={() => {
+              setQueryResult(undefined)
+              setQueryAttempt((attempt) => attempt + 1)
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : shown.length === 0 ? (
+        <p className="py-12 text-center text-muted-foreground">{date ? 'No items due on this date.' : emptyText[filter]}</p>
       ) : (
         <ul className="mt-4">
           {shown.map((item) => (
             <ItemRow
               key={item.id}
               item={item}
+              overdue={overdue(item)}
               onToggle={() => {
                 run(store.toggleItem(item))
                 keepFocus(`item-${item.id}`)
               }}
-              onEdit={(text) => store.editItem(item, text)}
+              onEdit={(text, dueDate) => store.editItem(item, text, dueDate)}
               onDelete={() => run(store.deleteItem(item).then(() => void keepFocus()))}
             />
           ))}
@@ -203,12 +289,13 @@ export default function ListDetail({ list, items, store, onDeleted }: Props) {
 
 type RowProps = {
   item: TodoItem
+  overdue: boolean
   onToggle: () => void
-  onEdit: (text: string) => Promise<unknown>
+  onEdit: (text: string, dueDate?: string | null) => Promise<unknown>
   onDelete: () => void
 }
 
-function ItemRow({ item, onToggle, onEdit, onDelete }: RowProps) {
+function ItemRow({ item, overdue, onToggle, onEdit, onDelete }: RowProps) {
   const [editing, setEditing] = useState(false)
   const [edited, setEdited] = useState(false)
 
@@ -220,14 +307,11 @@ function ItemRow({ item, onToggle, onEdit, onDelete }: RowProps) {
   if (editing) {
     return (
       <li className="border-b border-border py-2 last:border-b-0">
-        <TextForm
-          label="Item text"
-          submitLabel="Save"
-          initial={item.text}
-          autoFocus
+        <ItemForm
+          item={item}
           onCancel={stopEditing}
-          onSubmit={async (text) => {
-            await onEdit(text)
+          onSubmit={async (text, dueDate) => {
+            await onEdit(text, dueDate)
             stopEditing()
           }}
         />
@@ -236,7 +320,7 @@ function ItemRow({ item, onToggle, onEdit, onDelete }: RowProps) {
   }
 
   return (
-    <li className="flex items-start gap-2 border-b border-border py-1.5 last:border-b-0">
+    <li className="flex flex-wrap items-start gap-x-2 border-b border-border py-1.5 last:border-b-0">
       <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3.5 py-2">
         <input
           id={`item-${item.id}`}
@@ -255,6 +339,12 @@ function ItemRow({ item, onToggle, onEdit, onDelete }: RowProps) {
       <button type="button" onClick={onDelete} aria-label={`Delete ${item.text}`} className={textButton}>
         Delete
       </button>
+      {item.due_date && (
+        <p className="mb-2 flex w-full flex-wrap items-baseline gap-x-2 pl-[34px] text-[13px] text-muted-foreground">
+          Due <time dateTime={item.due_date}>{deadlineLabel(item.due_date)}</time>
+          {overdue && <span className="font-semibold text-accent">Overdue</span>}
+        </p>
+      )}
     </li>
   )
 }

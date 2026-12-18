@@ -26,3 +26,6 @@ dist-ssr
 # Playwright
 test-results
 playwright-report
+
+# Frontend source matches the root Python packaging ignore rule.
+!/src/lib/
